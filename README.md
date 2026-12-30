@@ -76,7 +76,20 @@ Open `http://localhost:3000`.
 
 ---
 
-## Deployment (Vercel + Neon PostgreSQL)
+## Deployment Option A: Render Blueprint (Easiest — Zero Terminal Commands)
+
+1. Sign in at [dashboard.render.com](https://dashboard.render.com).
+2. Click **New → Blueprint**.
+3. Select your GitHub repository **`BEJJANKI-NAYAN-KUMAR/skillbridge`**.
+4. Render automatically reads [`render.yaml`](render.yaml), creates a **Render Postgres** database (`skillbridge-db`), generates `AUTH_SECRET`, builds the app, pushes the schema, seeds all **11 domains, 66 skills, 550 MCQs, and 110 coding problems**, and starts the live HTTPS web service.
+5. Click **Apply** and wait a few minutes for your live `*.onrender.com` URL.
+
+> **Free-tier notes:** Render Free web services spin down after 15 minutes of inactivity (first load after idle takes ~1 minute), and Free Render Postgres databases expire after 30 days.
+> To enable optional AI or code execution later, add `GEMINI_API_KEY`, `JUDGE0_API_URL`, `JUDGE0_API_KEY`, and `JUDGE0_API_HOST` under **Environment** in your Render Web Service settings.
+
+---
+
+## Deployment Option B: Vercel + Neon PostgreSQL
 
 Local development continues to use SQLite (`prisma/schema.prisma`), while Vercel production automatically uses PostgreSQL via **`prisma/schema.postgresql.prisma`** and **`vercel.json`**.
 

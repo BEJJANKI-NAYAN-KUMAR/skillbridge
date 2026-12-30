@@ -9,6 +9,19 @@ function slugifySkill(domainSlug: string, subtopic: string): string {
 }
 
 async function main() {
+  const force = process.argv.includes("--force");
+  const expectedQuestions = ALL_MCQS.length + ALL_CODINGS.length;
+
+  if (!force) {
+    const existingCount = await prisma.questionBankItem.count();
+    if (existingCount >= expectedQuestions) {
+      console.log(
+        `SkillBridge database already seeded (${existingCount} questions). Skipping (use --force to re-seed).`
+      );
+      return;
+    }
+  }
+
   console.log("Seeding SkillBridge database...");
 
   // 1. Seed Domains and Skills
