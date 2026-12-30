@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SkillBridge — AI-Powered Personalised Learning Gap Identifier
 
-## Getting Started
+SkillBridge is a full-stack EdTech SaaS web application built with **Next.js (App Router)**, **React**, **TypeScript**, **Tailwind CSS**, **Prisma ORM**, and **SQLite** (no Supabase anywhere).
 
-First, run the development server:
+It provides a complete, data-grounded workflow for students to assess technical skills using a **verified local question bank (550 MCQs + 110 coding problems across 11 domains)**, analyze real career gaps against job descriptions, generate a personalised learning roadmap synced with an interactive calendar, and track progress with Recharts analytics.
+
+---
+
+## Features
+
+- **Authentication & Isolation**: Registration, login, logout, `bcryptjs` password hashing, signed `HttpOnly` JWT sessions (`jose`), server-side route protection, and strict ownership checks on every API endpoint.
+- **Verified Predefined Question Bank**: Stored in SQLite via Prisma across **11 domains** (`Programming`, `Web Development`, `Data Structures & Algorithms`, `DBMS & SQL`, `Artificial Intelligence`, `Machine Learning`, `Data Science`, `Cybersecurity`, `Cloud Computing`, `Operating Systems`, `Computer Networks`) — **50 verified MCQs and 10 coding questions per domain (660 total items)**.
+- **Assessment Engine**:
+  - Multi-domain selection with subtopic previews and configurable timer (minimum 30 minutes).
+  - Always generates **exactly 10 unique MCQs and 2 unique coding problems** from the local question bank with zero AI dependency.
+  - One-question-at-a-time MCQ UI with Previous/Next, question palette, flag for review, auto-save, refresh recovery, and automatic submit on timer expiry.
+  - Answer keys and hidden test cases are stripped on the backend during active attempts.
+- **Monaco Coding Editor + Honest Judge0 Integration**:
+  - Multi-language editor (Python, JavaScript, Java, C++, C) with starter code and sample test cases.
+  - Remote code execution via Judge0 when `JUDGE0_API_URL` is configured.
+  - **Never executes untrusted code on the main web server.** When Judge0 is unconfigured, code submissions are saved honestly with `UNVERIFIED_NO_EXECUTOR` status and results do not fabricate a tested score.
+- **Assessment Evaluation & Skill Classification**:
+  - 50% MCQ + 50% Coding weighting when coding execution is verified (clearly flagged otherwise).
+  - Tiers: **Bot / Beginner (0–39%)**, **Average (40–59%)**, **Good (60–79%)**, **Pro (80–100%)**.
+  - Strong/weak topic breakdown, explanations, domain chart, and `StudentSkill` updates.
+- **Career Gap Analysis**: Paste any job role and description to extract requirements and classify them into **Skills You Have**, **Skills to Improve**, and **Missing Skills** based strictly on verified assessment records. Unassessed skills are never marked mastered.
+- **Personalised Learning Roadmap & Interactive Calendar**: 3-phase action plans with edit, delete, complete, reschedule, and regenerate workflows synced bidirectionally with Month/Week/Day calendar views.
+- **SkillBridge AI Assistant**: Conversational mentor backed by real student database context (using Gemini API when `GEMINI_API_KEY` is configured, or honest database-fact responses when unset).
+- **Progress Analytics**: Recharts visualizations (score history, domain performance, weekly study minutes) backed exclusively by real database records with clear empty states.
+
+---
+
+## Local Setup
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+Copy `.env.example` to `.env`:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | SQLite file path for local dev (`file:./dev.db`) |
+| `AUTH_SECRET` | Yes | Random secret for signing JWT session cookies |
+| `GEMINI_API_KEY` | Optional | Enables Google Gemini AI for career extraction, roadmap design, evaluation summaries, and chatbot |
+| `GEMINI_MODEL` | Optional | Gemini model ID (default: `gemini-2.5-flash`) |
+| `JUDGE0_API_URL` | Optional | Judge0 CE endpoint URL (RapidAPI or self-hosted) for remote code execution |
+| `JUDGE0_API_KEY` | Optional | RapidAPI key if using hosted Judge0 |
+| `JUDGE0_API_HOST` | Optional | RapidAPI host header if using hosted Judge0 |
+| `GOOGLE_CLIENT_ID` | Optional | Placeholder for optional Google OAuth integration |
+| `GOOGLE_CLIENT_SECRET` | Optional | Placeholder for optional Google OAuth integration |
+
+### 3. Setup and seed the database
+
+```bash
+npm run db:setup
+```
+
+This runs `prisma generate`, `prisma db push`, and `tsx prisma/seed.ts` (idempotent) to populate all 11 domains, 66 skills, 550 MCQs, and 110 coding problems.
+
+### 4. Start the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Deployment (Vercel + PostgreSQL)
 
-## Learn More
+SQLite files are ephemeral on typical serverless platforms like Vercel. For production deployment:
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Create a managed PostgreSQL database (for example, **Neon PostgreSQL**).
+2. In `prisma/schema.prisma`, change the datasource provider from `"sqlite"` to `"postgresql"`.
+3. Set `DATABASE_URL` in your Vercel project environment variables to your PostgreSQL connection string.
+4. Set a strong `AUTH_SECRET` (e.g. `openssl rand -base64 32`), plus optional `GEMINI_API_KEY` and `JUDGE0_API_URL` variables.
+5. Run `npx prisma db push && npm run db:seed` against your production database.
+6. Deploy with Vercel (`npm run build` runs `prisma generate && next build`).

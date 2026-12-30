@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  /* Standard dynamic App Router behavior for authenticated per-user pages */
   turbopack: {
     rules: {
       "*.css": {
