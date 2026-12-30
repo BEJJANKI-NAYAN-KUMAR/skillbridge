@@ -66,7 +66,23 @@ export default function RoadmapPage() {
   }
 
   useEffect(() => {
-    loadRoadmap().finally(() => setLoading(false));
+    let cancelled = false;
+    fetch("/api/roadmap")
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        setRoadmap(data.activeRoadmap || null);
+        if (data.activeRoadmap?.targetRole) {
+          setTargetRole(data.activeRoadmap.targetRole);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function handleGenerate() {

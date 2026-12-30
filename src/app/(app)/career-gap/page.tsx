@@ -73,7 +73,25 @@ export default function CareerGapPage() {
   }
 
   useEffect(() => {
-    loadAnalyses().finally(() => setLoading(false));
+    let cancelled = false;
+    fetch("/api/career-analysis")
+      .then((res) => res.json())
+      .then((json) => {
+        if (cancelled) return;
+        setGeminiConfigured(Boolean(json.geminiConfigured));
+        const list: CareerAnalysisItem[] = json.analyses || [];
+        setAnalyses(list);
+        setActive((prev) =>
+          prev ? list.find((a) => a.id === prev.id) ?? list[0] ?? null : list[0] ?? null
+        );
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function handleAnalyze(e: React.FormEvent) {

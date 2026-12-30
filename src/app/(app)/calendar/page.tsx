@@ -67,7 +67,19 @@ export default function CalendarPage() {
   }
 
   useEffect(() => {
-    loadEvents().finally(() => setLoading(false));
+    let cancelled = false;
+    fetch("/api/calendar")
+      .then((res) => res.json())
+      .then((json) => {
+        if (!cancelled) setEvents(json.events || []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function navigate(dir: -1 | 1) {

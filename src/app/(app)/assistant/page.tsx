@@ -129,7 +129,23 @@ export default function AssistantPage() {
   }
 
   useEffect(() => {
-    loadChats().finally(() => setLoading(false));
+    let cancelled = false;
+    fetch("/api/chat")
+      .then((res) => res.json())
+      .then((json) => {
+        if (cancelled) return;
+        setGeminiConfigured(Boolean(json.geminiConfigured));
+        const list: Conversation[] = json.conversations || [];
+        setConversations(list);
+        setActiveId((prev) => (prev && list.some((c) => c.id === prev) ? prev : list[0]?.id ?? null));
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const activeConvo = conversations.find((c) => c.id === activeId) ?? null;
