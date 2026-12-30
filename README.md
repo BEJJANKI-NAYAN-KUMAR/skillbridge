@@ -76,13 +76,29 @@ Open `http://localhost:3000`.
 
 ---
 
-## Deployment (Vercel + PostgreSQL)
+## Deployment (Vercel + Neon PostgreSQL)
 
-SQLite files are ephemeral on typical serverless platforms like Vercel. For production deployment:
+Local development continues to use SQLite (`prisma/schema.prisma`), while Vercel production automatically uses PostgreSQL via **`prisma/schema.postgresql.prisma`** and **`vercel.json`**.
 
-1. Create a managed PostgreSQL database (for example, **Neon PostgreSQL**).
-2. In `prisma/schema.prisma`, change the datasource provider from `"sqlite"` to `"postgresql"`.
-3. Set `DATABASE_URL` in your Vercel project environment variables to your PostgreSQL connection string.
-4. Set a strong `AUTH_SECRET` (e.g. `openssl rand -base64 32`), plus optional `GEMINI_API_KEY` and `JUDGE0_API_URL` variables.
-5. Run `npx prisma db push && npm run db:seed` against your production database.
-6. Deploy with Vercel (`npm run build` runs `prisma generate && next build`).
+1. **Create a Neon PostgreSQL database**
+   - Sign in at [neon.tech](https://neon.tech), create a new free project, and copy the PostgreSQL connection string (`DATABASE_URL`).
+
+2. **Push schema & seed the question bank (run once)**
+   From your local machine (pointing `DATABASE_URL` at your Neon database):
+   ```bash
+   DATABASE_URL="postgresql://YOUR_NEON_URL" npm run db:setup:pg
+   ```
+   This pushes all 18 relational models and seeds **11 domains, 66 skills, 550 MCQs, and 110 coding problems**.
+
+   *(Run `npm run db:generate` afterward if you want to switch your local generated client back to SQLite.)*
+
+3. **Import and deploy on Vercel**
+   - Go to [vercel.com/new](https://vercel.com/new) and import `BEJJANKI-NAYAN-KUMAR/skillbridge`.
+   - Vercel detects `vercel.json` automatically and runs `npm run build:vercel` (`prisma generate --schema=prisma/schema.postgresql.prisma && next build`).
+   - Add these **Environment Variables** in Vercel:
+     - `DATABASE_URL` — your Neon PostgreSQL connection string
+     - `AUTH_SECRET` — strong random string (`openssl rand -base64 32`)
+     - `GEMINI_API_KEY` *(optional)* — enables Gemini AI personalisation, gap analysis, roadmap generation, and chatbot
+     - `JUDGE0_API_URL` *(optional)*, `JUDGE0_API_KEY` *(optional)*, `JUDGE0_API_HOST` *(optional)* — enables remote coding execution
+   - Click **Deploy**.
+
